@@ -1,0 +1,6 @@
+{
+  "name": "GDGC MSIT — Google Developer Groups on Campus, MSIT",
+  "description": "Official community platform for Google Developer Groups on Campus at Meghnad Saha Institute of Technology (GDGC MSIT), Kolkata, West Bengal, India, featuring events, learning domains, member registration, and an admin management dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

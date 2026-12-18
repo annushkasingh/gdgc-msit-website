@@ -1,0 +1,424 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Registered GDGC MSIT community member profile stored in /users/{uid}.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 140
+        },
+        "department": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "academicYear": {
+          "type": "string",
+          "enum": ["1st Year", "2nd Year", "3rd Year", "4th Year", "Alumni / Postgraduate"]
+        },
+        "interests": {
+          "type": "array"
+        },
+        "skills": {
+          "type": "array"
+        },
+        "reasonForJoining": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "membershipStatus": {
+          "type": "string",
+          "enum": ["pending", "active", "alumni"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "email",
+        "department",
+        "academicYear",
+        "interests",
+        "skills",
+        "reasonForJoining",
+        "membershipStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "Authorized chapter administrator record stored in /admins/{uid}.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 140
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "super_admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "Event": {
+      "title": "Event",
+      "description": "GDGC MSIT community event, workshop, study jam, or technical session.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Workshops",
+            "Study Jams",
+            "Technical Sessions",
+            "Hackathons",
+            "Speaker Sessions",
+            "Community Meetups"
+          ]
+        },
+        "dateLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["upcoming", "past", "open"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 600
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "registrationUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "isPlaceholderAsset": {
+          "type": "boolean"
+        },
+        "verifiedSourceNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "orderIndex": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "category",
+        "dateLabel",
+        "status",
+        "description",
+        "location",
+        "isPlaceholderAsset",
+        "orderIndex",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Student innovation or community project entry.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 600
+        },
+        "domain": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "tags": {
+          "type": "array"
+        },
+        "githubUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "demoUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "isPlaceholder": {
+          "type": "boolean"
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "orderIndex": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "domain",
+        "tags",
+        "isPlaceholder",
+        "featured",
+        "orderIndex",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "GDGC MSIT Core Team, Junior Team, or Faculty Mentor slot.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["Core Team", "Junior Team", "Faculty & Mentors"]
+        },
+        "domain": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 300
+        },
+        "isPlaceholder": {
+          "type": "boolean"
+        },
+        "orderIndex": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "role",
+        "tier",
+        "domain",
+        "bio",
+        "isPlaceholder",
+        "orderIndex",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityMetric": {
+      "title": "CommunityMetric",
+      "description": "Editable community growth and achievement indicator.",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "note": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "isPlaceholder": {
+          "type": "boolean"
+        },
+        "accentColor": {
+          "type": "string",
+          "enum": ["blue", "red", "yellow", "green"]
+        },
+        "orderIndex": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "label",
+        "value",
+        "unit",
+        "note",
+        "isPlaceholder",
+        "accentColor",
+        "orderIndex",
+        "updatedAt"
+      ]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Contact inquiry sent through the public website.",
+      "type": "object",
+      "properties": {
+        "senderName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "senderEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 140
+        },
+        "topic": {
+          "type": "string",
+          "enum": [
+            "General Inquiry",
+            "Speaking / Mentorship",
+            "Sponsorship & Collaboration",
+            "Workshop Proposal",
+            "Membership Support"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "reviewed", "resolved"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "senderName",
+        "senderEmail",
+        "topic",
+        "message",
+        "status",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private member profiles; readable and editable only by owner (safe fields) or admin."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Authorized admin records; readable only by owner or admin, writable only by super admin."
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/Event" },
+      "description": "Publicly readable community events managed by admins."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Publicly readable community projects managed by admins."
+    },
+    "/teamMembers/{memberId}": {
+      "schema": { "$ref": "#/entities/TeamMember" },
+      "description": "Publicly readable team member slots managed by admins."
+    },
+    "/communityMetrics/{metricId}": {
+      "schema": { "$ref": "#/entities/CommunityMetric" },
+      "description": "Publicly readable community impact metrics managed by admins."
+    },
+    "/contactMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Contact inquiries submitted via the public form; readable and manageable only by admins."
+    }
+  }
+}

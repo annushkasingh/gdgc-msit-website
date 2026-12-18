@@ -1,0 +1,435 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Default-Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'blissdiya@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (
+          isSignedIn()
+          && request.auth.token.email_verified == true
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalBoundedString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isBoundedStringList(arr, maxItems) {
+      return arr is list
+        && arr.size() <= maxItems
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 60));
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidUser(data) {
+      return data.keys().hasAll([
+          'uid',
+          'fullName',
+          'email',
+          'department',
+          'academicYear',
+          'interests',
+          'skills',
+          'reasonForJoining',
+          'membershipStatus',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'fullName',
+          'email',
+          'department',
+          'academicYear',
+          'interests',
+          'skills',
+          'reasonForJoining',
+          'membershipStatus',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && isBoundedString(data.fullName, 2, 100)
+        && isBoundedString(data.email, 5, 140)
+        && isBoundedString(data.department, 2, 80)
+        && data.academicYear in ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Alumni / Postgraduate']
+        && isBoundedStringList(data.interests, 12)
+        && isBoundedStringList(data.skills, 15)
+        && isBoundedString(data.reasonForJoining, 0, 600)
+        && data.membershipStatus in ['pending', 'active', 'alumni']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'role', 'createdAt'])
+        && isValidId(data.uid)
+        && isBoundedString(data.email, 5, 140)
+        && data.role in ['admin', 'super_admin']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidEvent(data) {
+      return data.keys().hasAll([
+          'title',
+          'category',
+          'dateLabel',
+          'status',
+          'description',
+          'location',
+          'isPlaceholderAsset',
+          'orderIndex',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title',
+          'category',
+          'dateLabel',
+          'status',
+          'description',
+          'location',
+          'registrationUrl',
+          'imageUrl',
+          'isPlaceholderAsset',
+          'verifiedSourceNote',
+          'orderIndex',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isBoundedString(data.title, 2, 140)
+        && data.category in [
+          'Workshops',
+          'Study Jams',
+          'Technical Sessions',
+          'Hackathons',
+          'Speaker Sessions',
+          'Community Meetups'
+        ]
+        && isBoundedString(data.dateLabel, 2, 80)
+        && data.status in ['upcoming', 'past', 'open']
+        && isBoundedString(data.description, 10, 600)
+        && isBoundedString(data.location, 2, 120)
+        && isOptionalBoundedString(data, 'registrationUrl', 300)
+        && isOptionalBoundedString(data, 'imageUrl', 500)
+        && isOptionalBoundedString(data, 'verifiedSourceNote', 200)
+        && data.isPlaceholderAsset is bool
+        && data.orderIndex is number
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll([
+          'title',
+          'description',
+          'domain',
+          'tags',
+          'isPlaceholder',
+          'featured',
+          'orderIndex',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title',
+          'description',
+          'domain',
+          'tags',
+          'githubUrl',
+          'demoUrl',
+          'isPlaceholder',
+          'featured',
+          'orderIndex',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isBoundedString(data.title, 2, 120)
+        && isBoundedString(data.description, 10, 600)
+        && isBoundedString(data.domain, 2, 80)
+        && isBoundedStringList(data.tags, 8)
+        && isOptionalBoundedString(data, 'githubUrl', 300)
+        && isOptionalBoundedString(data, 'demoUrl', 300)
+        && data.isPlaceholder is bool
+        && data.featured is bool
+        && data.orderIndex is number
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTeamMember(data) {
+      return data.keys().hasAll([
+          'name',
+          'role',
+          'tier',
+          'domain',
+          'bio',
+          'isPlaceholder',
+          'orderIndex',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name',
+          'role',
+          'tier',
+          'domain',
+          'bio',
+          'isPlaceholder',
+          'orderIndex',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isBoundedString(data.name, 2, 100)
+        && isBoundedString(data.role, 2, 100)
+        && data.tier in ['Core Team', 'Junior Team', 'Faculty & Mentors']
+        && isBoundedString(data.domain, 2, 80)
+        && isBoundedString(data.bio, 2, 300)
+        && data.isPlaceholder is bool
+        && data.orderIndex is number
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityMetric(data) {
+      return data.keys().hasAll([
+          'label',
+          'value',
+          'unit',
+          'note',
+          'isPlaceholder',
+          'accentColor',
+          'orderIndex',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'label',
+          'value',
+          'unit',
+          'note',
+          'isPlaceholder',
+          'accentColor',
+          'orderIndex',
+          'updatedAt'
+        ])
+        && isBoundedString(data.label, 2, 80)
+        && isBoundedString(data.value, 1, 40)
+        && isBoundedString(data.unit, 1, 40)
+        && isBoundedString(data.note, 2, 160)
+        && data.isPlaceholder is bool
+        && data.accentColor in ['blue', 'red', 'yellow', 'green']
+        && data.orderIndex is number
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll([
+          'senderName',
+          'senderEmail',
+          'topic',
+          'message',
+          'status',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'senderName',
+          'senderEmail',
+          'topic',
+          'message',
+          'status',
+          'createdAt'
+        ])
+        && isBoundedString(data.senderName, 2, 100)
+        && isBoundedString(data.senderEmail, 5, 140)
+        && data.topic in [
+          'General Inquiry',
+          'Speaking / Mentorship',
+          'Sponsorship & Collaboration',
+          'Workshop Proposal',
+          'Membership Support'
+        ]
+        && isBoundedString(data.message, 10, 1500)
+        && data.status in ['new', 'reviewed', 'resolved']
+        && data.createdAt is timestamp;
+    }
+
+    // 4. Collection Rules
+
+    // Users (PII-isolated: members read/update only their own permitted profile fields; only admins list all users or change membershipStatus)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().email == request.auth.token.email
+        && incoming().membershipStatus == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'membershipStatus',
+            'fullName',
+            'department',
+            'academicYear',
+            'interests',
+            'skills',
+            'reasonForJoining',
+            'updatedAt'
+          ]))
+          ||
+          (isOwner(userId)
+            && incoming().membershipStatus == existing().membershipStatus
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName',
+              'department',
+              'academicYear',
+              'interests',
+              'skills',
+              'reasonForJoining',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Admins Allowlist (members cannot read list or write to admins)
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(userId)
+        && isBootstrappedAdmin()
+        && isValidAdmin(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time;
+      allow delete: if isValidId(userId) && isBootstrappedAdmin();
+    }
+
+    // Public Community Content (Public read, Admin-only write)
+    match /events/{eventId} {
+      allow get: if isValidId(eventId);
+      allow list: if true;
+      allow create: if isValidId(eventId)
+        && isAdmin()
+        && isValidEvent(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(eventId)
+        && isAdmin()
+        && isValidEvent(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(eventId) && isAdmin();
+    }
+
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId);
+      allow list: if true;
+      allow create: if isValidId(projectId)
+        && isAdmin()
+        && isValidProject(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(projectId)
+        && isAdmin()
+        && isValidProject(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(projectId) && isAdmin();
+    }
+
+    match /teamMembers/{memberId} {
+      allow get: if isValidId(memberId);
+      allow list: if true;
+      allow create: if isValidId(memberId)
+        && isAdmin()
+        && isValidTeamMember(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(memberId)
+        && isAdmin()
+        && isValidTeamMember(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(memberId) && isAdmin();
+    }
+
+    match /communityMetrics/{metricId} {
+      allow get: if isValidId(metricId);
+      allow list: if true;
+      allow create, update: if isValidId(metricId)
+        && isAdmin()
+        && isValidCommunityMetric(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(metricId) && isAdmin();
+    }
+
+    // Contact Messages (Public create with strict schema; Admin-only read/update/delete)
+    match /contactMessages/{messageId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(messageId)
+        && isValidContactMessage(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(messageId)
+        && isAdmin()
+        && isValidContactMessage(incoming())
+        && incoming().senderName == existing().senderName
+        && incoming().senderEmail == existing().senderEmail
+        && incoming().topic == existing().topic
+        && incoming().message == existing().message
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(messageId) && isAdmin();
+    }
+  }
+}
