@@ -29,10 +29,13 @@ service cloud.firestore {
     }
 
     function isBootstrappedAdmin() {
-      return isSignedIn()
-        && request.auth.token.email_verified == true
-        && request.auth.token.email == 'blissdiya@gmail.com';
-    }
+  return isSignedIn()
+    && request.auth.token.email_verified == true
+    && request.auth.token.email in [
+      'blissdiya@gmail.com',
+      'demo.email1234xyz@gmail.com'
+    ];
+}
 
     function isAdmin() {
       return isBootstrappedAdmin()

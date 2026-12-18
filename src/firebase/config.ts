@@ -8,7 +8,10 @@ const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 
-export const BOOTSTRAPPED_ADMIN_EMAIL = 'blissdiya@gmail.com';
+export const BOOTSTRAPPED_ADMIN_EMAILS = [
+  'blissdiya@gmail.com',
+  'demo.email1234xyz@gmail.com',
+];
 
 async function testConnection() {
   try {

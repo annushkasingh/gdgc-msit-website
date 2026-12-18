@@ -13,7 +13,7 @@ import {
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
-import { BOOTSTRAPPED_ADMIN_EMAIL, db } from '../firebase/config';
+import { BOOTSTRAPPED_ADMIN_EMAILS, db } from '../firebase/config';
 import { OperationType, handleFirestoreError } from '../firebase/errors';
 import {
   INITIAL_EVENTS_DATA,
@@ -42,9 +42,9 @@ export async function checkAdminAuthorization(
   email: string | null | undefined,
   emailVerified: boolean
 ): Promise<boolean> {
-  if (emailVerified && email === BOOTSTRAPPED_ADMIN_EMAIL) {
-    return true;
-  }
+ if (emailVerified && email && BOOTSTRAPPED_ADMIN_EMAILS.includes(email)) {
+  return true;
+}
   const path = `admins/${uid}`;
   try {
     const snap = await getDoc(doc(db, 'admins', uid));
